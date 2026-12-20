@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reclamos · Kanban (bosquejo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1a1a1a;--mut:#6b6b6b;--line:#e6e6e6;--soft:#f6f6f6;--pen:#c2410c;--par:#a16207;--ok:#15803d;--blu:#1d4ed8;--red:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:16px 22px 6px;flex-wrap:wrap}
+h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
+.sp{flex:1}
+button{font:600 13px "Inter",sans-serif;border-radius:8px;border:0;min-height:36px;padding:0 14px;cursor:pointer;background:var(--ink);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.ghost:hover{border-color:#8a8a8a}
+button.sm{min-height:26px;padding:0 8px;font-size:11px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:#fff;color:var(--mut);border-radius:0;min-height:34px}
+.seg button.on{background:#ececec;color:var(--ink)}
+.slicers{display:flex;gap:10px;flex-wrap:wrap;align-items:end;padding:6px 22px 10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mut);font-weight:500}
+input,select,textarea{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:36px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
+.clear{background:none;color:var(--mut);text-decoration:underline;padding:0 4px}
+.cards{display:flex;flex-wrap:wrap;gap:10px;padding:0 22px 12px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px;max-width:240px}
+.kpi .lab{font-size:11px;color:var(--mut);font-weight:500}
+.kpi .val{font:700 19px/1.2 "Inter";font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .val.red{color:var(--red)}
+/* Kanban */
+.board{display:flex;gap:10px;padding:4px 22px 24px;overflow-x:auto;align-items:flex-start;min-height:70vh}
+.col{flex:1 0 215px;min-width:215px;background:var(--soft);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;max-height:calc(100vh - 220px)}
+.col-h{padding:10px 12px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.col-h b{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col-h .n{margin-left:auto;font-size:11px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:20px;padding:0 7px}
+.col-h .who{display:block;font-size:10px;color:var(--mut);font-weight:500}
+.col-b{padding:8px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:80px;transition:background .12s}
+.col.over .col-b{background:#e9efff}
+.col.deny .col-b{background:#fdecec}
+.tk{background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 10px;cursor:grab;user-select:none;position:relative}
+.tk:hover{border-color:#bdbdbd}
+.tk.drag{opacity:.4}
+.tk.late{border-left:3px solid var(--red)}
+.tk .top{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--mut)}
+.tk .top b{color:var(--ink);font-weight:600}
+.tk .prod{font-size:12.5px;font-weight:500;margin:3px 0 4px;line-height:1.3}
+.tk .meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tk .amt{margin-left:auto;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.tk .foot{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:10.5px;color:var(--mut)}
+.tk .foot .mv{margin-left:auto}
+.pill{display:inline-block;font-size:10px;font-weight:600;border-radius:20px;padding:1px 7px;white-space:nowrap}
+.p-prov{background:#fff1e6;color:var(--pen)}.p-alm{background:#fef6dc;color:var(--par)}.p-no{background:#eee;color:#555}
+.p-nc{background:#e6eeff;color:var(--blu)}.p-mm{background:#e6f4ea;color:var(--ok)}.p-tg{background:#f1e9ff;color:#6d28d9}
+.p-ok{background:#e6f4ea;color:var(--ok)}
+/* Tabla */
+.tblw{padding:0 22px 24px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;color:var(--mut);font-weight:600;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-transform:uppercase;letter-spacing:.03em}
+td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.desc{width:100%;max-width:0;min-width:160px;overflow:hidden;text-overflow:ellipsis}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#fafafa}
+/* Dialog */
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(460px,94vw);box-shadow:0 20px 50px rgba(0,0,0,.15)}
+dialog::backdrop{background:rgba(0,0,0,.25)}
+.dh{padding:14px 18px 6px;font-weight:600;font-size:15px}
+.dsub{padding:0 18px;font-size:12px;color:var(--mut)}
+.db{padding:12px 18px;display:grid;gap:10px}
+.db .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.df{padding:10px 18px 16px;display:flex;gap:8px;justify-content:flex-end}
+.err{color:var(--red);font-size:12px;min-height:16px}
+.sw{display:flex;align-items:center;gap:8px;flex-direction:row;font-size:13px;color:var(--ink)}
+.sw input{appearance:none;width:36px;height:20px;min-height:0;padding:0;border-radius:20px;background:#ddd;position:relative;cursor:pointer;border:0}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--ok)}.sw input:checked::after{left:18px}
+.hist{font-size:11.5px;color:var(--mut);max-height:160px;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
+.hist div{padding:2px 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}.toast.bad{background:var(--red)}
+.mvlist{display:grid;gap:6px}
+.mvlist button{text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line)}
+.mvlist button:disabled{opacity:.4;cursor:not-allowed}
+.hide{display:none!important}
+@media (max-width:700px){.col{flex-basis:82vw}header,.slicers,.cards,.board{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reclamos</h1>
+  <div class="seg"><button id="vK" class="on">Kanban</button><button id="vT">Tabla</button></div>
+  <span class="sp"></span>
+  <button class="ghost" id="reset">Datos de prueba</button>
+  <button id="nuevo">+ Nuevo reclamo</button>
+</header>
+<div class="slicers">
+  <label>Proveedor<select id="fProv"></select></label>
+  <label>Validación<select id="fVal"></select></label>
+  <label>Resultado<select id="fRes"></select></label>
+  <label>Buscar<input id="fQ" placeholder="Producto, lote, ID…"></label>
+  <button class="clear" id="fClr">Limpiar filtros</button>
+</div>
+<div class="cards" id="kpis"></div>
+<div class="board" id="board"></div>
+<div class="tblw hide" id="tblw"></div>
+
+<dialog id="dlg"><form method="dialog" id="dform">
+  <div class="dh" id="dTitle"></div><div class="dsub" id="dSub"></div>
+  <div class="db" id="dBody"></div>
+  <div class="db"><div class="err" id="dErr"></div></div>
+  <div class="df"><button type="button" class="ghost" id="dCancel">Cancelar</button><button type="submit" id="dOk">Guardar</button></div>
+</form></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+(()=>{
+// ===== Etapas del Proceso 03 =====
+const ETAPAS=[
+ {id:'A',n:'Registro',who:'Almacén / ATC'},
+ {id:'B',n:'Validación Compras',who:'Compras Nac. / Importaciones'},
+ {id:'C',n:'Resultado e Inventario',who:'Compras + Inventario'},
+ {id:'D',n:'Analista (NC)',who:'Analista comercial'},
+ {id:'G',n:'Aprobación Gerencia',who:'Gerencia'},
+ {id:'V',n:'Vale de salida',who:'Administrativo'},
+ {id:'T',n:'Conciliación Tesorería',who:'Tesorería'},
+ {id:'Z',n:'Cerrado',who:'Fin del proceso'}
+];
+const ORD=ETAPAS.map(e=>e.id);
+const VALID=['Daño Proveedor','Daño Almacén','No procede'];
+const RESUL=['Mano a mano','Transferencia gratuita','Nota de crédito','No procedió'];
+const DESTINO=['Almacén de dañados','Devuelto a proveedor','Reingreso a venta','Merma / baja'];
+const ESTNC=['Solicitada','Emitida','No aplica'];
+const PROVS=['Eternit','Imptek','Klar','Saint Gobain','Tupemesa','Fibraforte','Insulex','Nani'];
+const KEY='kanbanReclamos.v1';
+const hoy=()=>new Date().toISOString().slice(0,10);
+const dmy=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+const dias=s=>Math.max(0,Math.round((new Date(hoy())-new Date(s))/864e5));
+const money=n=>(+n||0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ===== Reglas: qué etapas aplican a un reclamo =====
+// D (Analista) no aplica en Daño Almacén ni en Mano a mano. Tesorería solo si hay NC.
+function aplica(r,et){
+  if(et==='D') return !(r.valid==='Daño Almacén'||r.resul==='Mano a mano'||r.resul==='No procedió');
+  if(et==='T') return r.resul==='Nota de crédito';
+  if(et==='G'||et==='V') return r.valid!=='No procede'&&r.resul!=='No procedió';
+  if(et==='C') return r.valid!=='No procede';
+  return true;
+}
+function sigEtapa(r,desde){let i=ORD.indexOf(desde)+1;while(i<ORD.length&&!aplica(r,ORD[i]))i++;return ORD[i]||'Z'}
+
+// Campos que exige cada etapa ANTES de pasar a ella (validación al soltar)
+const REQ={
+ B:r=>[!r.lote&&'lote',!r.fotos&&'fotos'],
+ C:r=>[!r.valid&&'valid',r.valid&&r.valid!=='No procede'&&!r.guia&&'guia'],
+ D:r=>[!r.resul&&'resul',!r.destino&&'destino'],
+ G:r=>[!r.resul&&'resul',!r.destino&&'destino',aplica(r,'D')&&!r.estnc&&'estnc',aplica(r,'D')&&r.estnc==='Emitida'&&!r.fechanc&&'fechanc'],
+ V:r=>[!r.checkGer&&'checkGer'],
+ T:r=>[!r.vale&&'vale',r.resul==='Nota de crédito'&&!r.linknc&&'linknc'],
+ Z:r=>{
+   if(r.valid==='No procede'||r.resul==='No procedió') return [!r.valid&&'valid'];
+   const f=[!r.checkGer&&'checkGer',!r.vale&&'vale'];
+   if(r.resul==='Nota de crédito') f.push(!r.linknc&&'linknc',!r.montoConc&&'montoConc');
+   return f;
+ }
+};
+const CAMPOS={
+ lote:{l:'Lote',t:'text'},fotos:{l:'Fotos enviadas (grupo WhatsApp Dañados)',t:'sw'},
+ valid:{l:'Validación',t:'sel',o:VALID},guia:{l:'N° guía / factura',t:'text'},
+ resul:{l:'Resultado',t:'sel',o:RESUL},destino:{l:'Destino físico (Inventario)',t:'sel',o:DESTINO},
+ estnc:{l:'Estado NC',t:'sel',o:ESTNC},fechanc:{l:'Fecha NC',t:'date'},
+ checkGer:{l:'Aprobado por Gerencia ✔',t:'sw'},vale:{l:'N° vale de salida',t:'text'},
+ linknc:{l:'Link PDF de la NC',t:'text'},montoConc:{l:'Monto NC conciliado',t:'num'}
+};
+function faltan(r,et){
+  const tmp={...r};
+  // Si va a cerrar por "No procede" desde B, no exigir guía
+  return (REQ[et]?REQ[et](tmp):[]).filter(Boolean);
+}
+
+// ===== Datos =====
+let D=load();
+function seed(){
+  const base=[
+   ['Eternit','Plancha ondulada 1.10 x 3.05 m','L-2311',12,'S/',684.00],
+   ['Imptek','Membrana asfáltica 3 mm rollo','IM-88',4,'$',356.20],
+   ['Klar','Grifería monomando lavatorio','KL-901',6,'S/',522.00],
+   ['Saint Gobain','Placa yeso 1/2" estándar','SG-450',30,'S/',1120.50],
+   ['Tupemesa','Tubo PVC 4" x 3 m desagüe','TP-77',18,'S/',298.80],
+   ['Fibraforte','Calamina fibra 3.60 m traslúcida','FF-12',9,'S/',405.00],
+   ['Insulex','Lana de vidrio 2" rollo','IX-03',5,'$',210.00],
+   ['Nani','Teja andina terracota','NA-5',40,'S/',760.00],
+   ['Eternit','Cumbrera articulada','L-2400',15,'S/',187.50],
+   ['Klar','Inodoro one piece blanco','KL-330',2,'S/',890.00]
+  ];
+  const st=[
+   {et:'A'},{et:'A',lote:1,fotos:1},
+   {et:'B',lote:1,fotos:1},
+   {et:'C',lote:1,fotos:1,valid:'Daño Proveedor',guia:'GR-001-2231'},
+   {et:'C',lote:1,fotos:1,valid:'Daño Almacén',guia:'GR-001-2240'},
+   {et:'D',lote:1,fotos:1,valid:'Daño Proveedor',guia:'GR-001-2101',resul:'Nota de crédito',destino:'Devuelto a proveedor'},
+   {et:'G',lote:1,fotos:1,valid:'Daño Proveedor',guia:'F001-5521',resul:'Transferencia gratuita',destino:'Almacén de dañados',estnc:'No aplica'},
+   {et:'V',lote:1,fotos:1,valid:'Daño Almacén',guia:'GR-001-2002',resul:'Mano a mano',destino:'Merma / baja',checkGer:1},
+   {et:'T',lote:1,fotos:1,valid:'Daño Proveedor',guia:'F001-5400',resul:'Nota de crédito',destino:'Devuelto a proveedor',estnc:'Emitida',fechanc:'2026-12-05',checkGer:1,vale:'VS-1180',linknc:'https://drive.google.com/…'},
+   {et:'Z',lote:1,fotos:1,valid:'No procede'}
+  ];
+  return base.map((b,i)=>{
+    const s=st[i],r={id:'RC-'+String(101+i),prov:b[0],prod:b[1],cant:b[3],mn:b[4],monto:b[5],fecha:new Date(Date.now()-(i*3+2)*864e5).toISOString().slice(0,10)};
+    r.lote=s.lote?b[2]:'';r.fotos=!!s.fotos;
+    Object.assign(r,s,{lote:r.lote,fotos:r.fotos});r.checkGer=!!s.checkGer;
+    r.desde=new Date(Date.now()-((i%5)*3+1)*864e5).toISOString().slice(0,10);
+    r.log=[{f:r.fecha,t:'Registrado en Registro'}];delete r.et;r.et=s.et;return r;
+  });
+}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)&&x.length)return x}catch(e){}return seed()}
+function save(){localStorage.setItem(KEY,JSON.stringify(D))}
+
+// ===== UI helpers =====
+const $=id=>document.getElementById(id);
+let tt;function toast(m,bad){const t=$('toast');t.textContent=m;t.className='toast on'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>t.className='toast',2600)}
+const pv={'Daño Proveedor':'p-prov','Daño Almacén':'p-alm','No procede':'p-no','Nota de crédito':'p-nc','Mano a mano':'p-mm','Transferencia gratuita':'p-tg','No procedió':'p-no'};
+const pill=v=>v?`<span class="pill ${pv[v]||''}">${esc(v)}</span>`:'';
+const etN=id=>ETAPAS.find(e=>e.id===id).n;
+
+// ===== Filtros =====
+function fillSel(el,opts){el.innerHTML='<option value="">Todos</option>'+opts.map(o=>`<option>${esc(o)}</option>`).join('')}
+fillSel($('fProv'),PROVS);fillSel($('fVal'),VALID);fillSel($('fRes'),RESUL);
+['fProv','fVal','fRes','fQ'].forEach(i=>$(i).addEventListener('input',render));
+$('fClr').onclick=()=>{['fProv','fVal','fRes','fQ'].forEach(i=>$(i).value='');render()};
+function filtrados(){
+  const p=$('fProv').value,v=$('fVal').value,re=$('fRes').value,q=$('fQ').value.trim().toLowerCase();
+  return D.filter(r=>(!p||r.prov===p)&&(!v||r.valid===v)&&(!re||r.resul===re)&&(!q||[r.id,r.prod,r.lote,r.prov].join(' ').toLowerCase().includes(q)));
+}
+
+// ===== Render =====
+let vista='K';
+$('vK').onclick=()=>{vista='K';$('vK').classList.add('on');$('vT').classList.remove('on');render()};
+$('vT').onclick=()=>{vista='T';$('vT').classList.add('on');$('vK').classList.remove('on');render()};
+function render(){
+  const L=filtrados();
+  // KPIs
+  const ab=L.filter(r=>r.et!=='Z'),late=ab.filter(r=>dias(r.desde)>7);
+  const ncPen={};ab.filter(r=>r.resul==='Nota de crédito').forEach(r=>ncPen[r.mn]=(ncPen[r.mn]||0)+r.monto);
+  const ncTxt=Object.keys(ncPen).length?Object.entries(ncPen).map(([m,v])=>m+' '+money(v)).join(' · '):'—';
+  $('kpis').innerHTML=`
+   <div class="kpi"><div class="lab">Reclamos abiertos</div><div class="val">${ab.length}</div></div>
+   <div class="kpi"><div class="lab">Más de 7 días en etapa</div><div class="val ${late.length?'red':''}">${late.length}</div></div>
+   <div class="kpi"><div class="lab">Por aprobar Gerencia</div><div class="val">${ab.filter(r=>r.et==='G').length}</div></div>
+   <div class="kpi" style="max-width:300px"><div class="lab">NC en proceso</div><div class="val" style="font-size:15px">${ncTxt}</div></div>`;
+  $('board').classList.toggle('hide',vista!=='K');$('tblw').classList.toggle('hide',vista!=='T');
+  vista==='K'?renderBoard(L):renderTabla(L);
+}
+function renderBoard(L){
+  $('board').innerHTML=ETAPAS.map(e=>{
+    const items=L.filter(r=>r.et===e.id);
+    return `<div class="col" data-et="${e.id}">
+      <div class="col-h"><div style="min-width:0"><b>${e.id!=='Z'?e.id+' · ':''}${esc(e.n)}</b><span class="who">${esc(e.who)}</span></div><span class="n">${items.length}</span></div>
+      <div class="col-b">${items.map(card).join('')}</div></div>`}).join('');
+  bindDnD();
+}
+function card(r){
+  const d=dias(r.desde),late=r.et!=='Z'&&d>7;
+  return `<div class="tk${late?' late':''}" draggable="true" data-id="${r.id}">
+    <div class="top"><b>${esc(r.id)}</b><span>${esc(r.prov)}</span></div>
+    <div class="prod">${esc(r.prod)}</div>
+    <div class="meta">${pill(r.valid)}${pill(r.resul)}${r.checkGer&&r.et!=='Z'?'<span class="pill p-ok">✔ Gerencia</span>':''}<span class="amt">${esc(r.mn)} ${money(r.monto)}</span></div>
+    <div class="foot"><span>${r.lote?'Lote '+esc(r.lote)+' · ':''}${r.cant} und</span><span>· ${d} d</span>
+      <button class="ghost sm mv" data-mv="${r.id}">Mover a</button></div></div>`;
+}
+function renderTabla(L){
+  const rows=L.slice().sort((a,b)=>ORD.indexOf(a.et)-ORD.indexOf(b.et));
+  $('tblw').innerHTML=`<table><thead><tr><th>#</th><th>ID</th><th>Etapa</th><th>Proveedor</th><th>Producto</th><th>Lote</th><th>Validación</th><th>Resultado</th><th>Estado NC</th><th>MN</th><th>Monto</th><th>Días</th><th></th></tr></thead><tbody>${
+   rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.id)}</td><td>${esc(etN(r.et))}</td><td>${esc(r.prov)}</td><td class="desc" title="${esc(r.prod)}">${esc(r.prod)}</td><td>${esc(r.lote)}</td><td>${pill(r.valid)}</td><td>${pill(r.resul)}</td><td>${esc(r.estnc||'')}</td><td>${esc(r.mn)}</td><td class="num">${money(r.monto)}</td><td class="num">${dias(r.desde)}</td><td><button class="ghost sm" data-mv="${r.id}">Mover a</button> <button class="ghost sm" data-det="${r.id}">Ver</button></td></tr>`).join('')}</tbody></table>`;
+}
+
+// ===== Drag & drop =====
+let dragId=null;
+function bindDnD(){
+  document.querySelectorAll('.tk').forEach(t=>{
+    t.addEventListener('dragstart',e=>{dragId=t.dataset.id;t.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)});
+    t.addEventListener('dragend',()=>{t.classList.remove('drag');document.querySelectorAll('.col').forEach(c=>c.classList.remove('over','deny'));dragId=null});
+    t.addEventListener('dblclick',()=>detalle(t.dataset.id));
+  });
+  document.querySelectorAll('.col').forEach(c=>{
+    c.addEventListener('dragover',e=>{if(!dragId)return;e.preventDefault();const ok=permitido(get(dragId),c.dataset.et).ok;c.classList.toggle('over',ok);c.classList.toggle('deny',!ok)});
+    c.addEventListener('dragleave',e=>{if(!c.contains(e.relatedTarget))c.classList.remove('over','deny')});
+    c.addEventListener('drop',e=>{e.preventDefault();c.classList.remove('over','deny');const id=e.dataTransfer.getData('text/plain');if(id)intentarMover(id,c.dataset.et)});
+  });
+}
+document.addEventListener('click',e=>{
+  const mv=e.target.closest('[data-mv]');if(mv){e.stopPropagation();moverMenu(mv.dataset.mv);return}
+  const dt=e.target.closest('[data-det]');if(dt){detalle(dt.dataset.det);return}
+  const tk=e.target.closest('.tk');if(tk)detalle(tk.dataset.id);
+});
+const get=id=>D.find(r=>r.id===id);
+
+// Reglas de movimiento: avanzar paso a paso (saltando etapas que no aplican), retroceder libre, cerrar por "No procede"
+function permitido(r,dest){
+  if(!r||r.et===dest)return{ok:false,m:''};
+  const i=ORD.indexOf(r.et),j=ORD.indexOf(dest);
+  if(r.et==='Z')return{ok:false,m:'El reclamo ya está cerrado'};
+  if(j<i)return{ok:true,back:true};
+  if(dest==='Z'&&(r.valid==='No procede'||r.resul==='No procedió'||r.et==='B'||r.et==='C'))return{ok:true};
+  if(!aplica(r,dest))return{ok:false,m:etN(dest)+' no aplica a este reclamo'};
+  const sig=sigEtapa(r,r.et);
+  if(dest!==sig)return{ok:false,m:'Siguiente etapa: '+etN(sig)};
+  return{ok:true};
+}
+function intentarMover(id,dest){
+  const r=get(id),p=permitido(r,dest);
+  if(!p.ok){if(p.m)toast(p.m,true);return}
+  if(p.back){pedir(r,dest,['motivo'],'Regresar a '+etN(dest));return}
+  // Cerrar desde B/C sin validación: pedir validación / resultado
+  let f=faltan(r,dest);
+  if(dest==='Z'&&r.et==='B'&&r.valid!=='No procede')f=['valid'];
+  if(dest==='Z'&&r.et==='C'&&r.resul!=='No procedió'&&r.valid!=='No procede')f=['resul'];
+  if(f.length)pedir(r,dest,f,'Completar para pasar a '+etN(dest));
+  else mover(r,dest);
+}
+function mover(r,dest,nota){
+  const de=r.et;r.et=dest;r.desde=hoy();
+  r.log.push({f:hoy(),t:etN(de)+' → '+etN(dest)+(nota?' ('+nota+')':'')});
+  save();render();toast(r.id+' → '+etN(dest));
+}
+
+// ===== Pop up genérico =====
+let onOk=null;
+function abrir(titulo,sub,html,cb,okTxt){
+  $('dTitle').textContent=titulo;$('dSub').innerHTML=sub||'';$('dBody').innerHTML=html;$('dErr').textContent='';
+  $('dOk').textContent=okTxt||'Guardar';$('dOk').classList.toggle('hide',!cb);onOk=cb;$('dlg').showModal();
+}
+$('dCancel').onclick=()=>$('dlg').close();
+$('dform').addEventListener('submit',e=>{if(!onOk)return;const m=onOk();if(m){e.preventDefault();$('dErr').textContent=m}});
+function campo(k,v){
+  if(k==='motivo')return `<label>Motivo del regreso<textarea id="c_motivo" rows="2"></textarea></label>`;
+  const c=CAMPOS[k];
+  if(c.t==='sw')return `<label class="sw"><input type="checkbox" id="c_${k}" ${v?'checked':''}>${esc(c.l)}</label>`;
+  if(c.t==='sel')return `<label>${esc(c.l)}<select id="c_${k}"><option value=""></option>${c.o.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+  return `<label>${esc(c.l)}<input id="c_${k}" type="${c.t==='num'?'number':c.t}" step="0.01" value="${esc(v||'')}"></label>`;
+}
+function leer(k){const el=$('c_'+k);return CAMPOS[k]&&CAMPOS[k].t==='sw'?el.checked:(CAMPOS[k]&&CAMPOS[k].t==='num'?+el.value||0:el.value.trim())}
+function pedir(r,dest,fs,titulo){
+  abrir(titulo,`<b>${esc(r.id)}</b> · ${esc(r.prod)}`,fs.map(k=>campo(k,r[k])).join(''),()=>{
+    if(fs[0]==='motivo'){const m=$('c_motivo').value.trim();if(!m)return 'Indica el motivo';mover(r,dest,'regreso: '+m);return}
+    const nuevo={...r};fs.forEach(k=>nuevo[k]=leer(k));
+    const miss=fs.filter(k=>!nuevo[k]);
+    if(miss.length)return 'Falta: '+miss.map(k=>CAMPOS[k].l).join(', ');
+    if(nuevo.resul==='Nota de crédito'&&fs.includes('linknc')&&!/^https?:\/\//.test(nuevo.linknc))return 'El link de la NC debe empezar con http';
+    fs.forEach(k=>{if(r[k]!==nuevo[k])r.log.push({f:hoy(),t:CAMPOS[k].l+': '+(r[k]||'—')+' → '+nuevo[k]})});
+    Object.assign(r,nuevo);
+    // Si la validación es No procede, la tarjeta se cierra directo
+    let d=dest;if(r.valid==='No procede'||r.resul==='No procedió')d='Z';
+    else if(!aplica(r,dest))d=sigEtapa(r,r.et);
+    const f2=faltan(r,d);
+    if(f2.length&&d!=='Z'){save();setTimeout(()=>pedir(r,d,f2,'Completar para pasar a '+etN(d)),50);return}
+    mover(r,d);
+  },'Guardar y mover');
+}
+function moverMenu(id){
+  const r=get(id);
+  const html='<div class="mvlist">'+ETAPAS.map(e=>{const p=permitido(r,e.id);return `<button type="button" data-to="${e.id}" ${p.ok?'':'disabled'} title="${esc(p.m||'')}">${e.id!=='Z'?e.id+' · ':''}${esc(e.n)}${e.id===r.et?' (actual)':''}</button>`}).join('')+'</div>';
+  abrir('Mover '+r.id,esc(r.prod),html,null);
+  $('dBody').querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{$('dlg').close();intentarMover(id,b.dataset.to)});
+}
+function detalle(id){
+  const r=get(id);const ks=Object.keys(CAMPOS);
+  const html=`<div class="g2">${ks.map(k=>campo(k,r[k])).join('')}</div>
+   <div class="hist"><b style="color:var(--ink)">Historial</b>${r.log.slice().reverse().map(l=>`<div>${dmy(l.f)} · ${esc(l.t)}</div>`).join('')}</div>`;
+  abrir(r.id+' · '+etN(r.et),`${esc(r.prov)} · ${esc(r.prod)} · ${esc(r.mn)} ${money(r.monto)} · registrado ${dmy(r.fecha)}`,html,()=>{
+    ks.forEach(k=>{const v=leer(k);if((r[k]||'')!==(v||'')){r.log.push({f:hoy(),t:CAMPOS[k].l+': '+(r[k]||'—')+' → '+(v||'—')});r[k]=v}});
+    save();render();toast('Cambios guardados');
+  });
+}
+$('nuevo').onclick=()=>{
+  const html=`<label>Proveedor<select id="n_prov">${PROVS.map(p=>`<option>${p}</option>`).join('')}</select></label>
+   <label>Producto<input id="n_prod"></label>
+   <div class="g2"><label>Cantidad<input id="n_cant" type="number" value="1"></label><label>Moneda<select id="n_mn"><option>S/</option><option>$</option></select></label></div>
+   <label>Monto estimado<input id="n_monto" type="number" step="0.01"></label>
+   ${campo('lote','')}${campo('fotos',false)}`;
+  abrir('Nuevo reclamo','Etapa A · Registro',html,()=>{
+    const prod=$('n_prod').value.trim();if(!prod)return 'Indica el producto';
+    const n=Math.max(0,...D.map(r=>+r.id.slice(3)))+1;
+    D.push({id:'RC-'+n,prov:$('n_prov').value,prod,cant:+$('n_cant').value||0,mn:$('n_mn').value,monto:+$('n_monto').value||0,lote:$('c_lote').value.trim(),fotos:$('c_fotos').checked,fecha:hoy(),desde:hoy(),et:'A',checkGer:false,log:[{f:hoy(),t:'Registrado en Registro'}]});
+    save();render();toast('Reclamo RC-'+n+' registrado');
+  },'Registrar');
+};
+$('reset').onclick=()=>{D=seed();save();render();toast('Datos de prueba restaurados')};
+render();
+})();
+</script>
+</body>
+</html>
